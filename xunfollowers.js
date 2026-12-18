@@ -1,8 +1,8 @@
 /*
- * X Unfollowers — see which accounts you follow on X don't follow you back.
+ * X Unfollowers: see which accounts you follow on X don't follow you back.
  * Usage: open x.com while logged in, paste this code into the console and press Enter.
- * Nothing is sent to any server: everything runs in your browser.
- * https://github.com/jaimebg/x-unfollowers — MIT License
+ * Everything runs in your browser. Nothing is sent to third parties.
+ * https://github.com/jaimebg/x-unfollowers (MIT License)
  */
 (() => {
   'use strict';

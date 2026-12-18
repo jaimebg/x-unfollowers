@@ -2,7 +2,7 @@
 
 Find out which accounts you follow on X (Twitter) don't follow you back, and choose which ones to unfollow, from an interface that opens right inside x.com. Nothing to install and no password needed.
 
-**➜ [jaimebg.github.io/x-unfollowers](https://jaimebg.github.io/x-unfollowers/)** (copy button and interactive demo)
+The website has a copy button and an interactive demo: [jaimebg.github.io/x-unfollowers](https://jaimebg.github.io/x-unfollowers/)
 
 ## How to use it
 
@@ -14,23 +14,23 @@ The website also offers a bookmarklet, so you don't have to open the console.
 
 ## What it does
 
-- **Live scan** of the accounts you follow, saved in your browser for next time.
-- **Tabs**: Not following back, Whitelist and Mutuals.
-- **Whitelist**: use ☆ to keep accounts even if they don't follow you back. Export and import it as JSON.
-- **Filters**: search by name, username or bio; hide verified or private accounts; sort by follow order, followers or name.
-- **Unfollow by selection**, one account at a time, with random pauses (6–10 s by default) and a stop button.
-- **Safeguards**: if X rate-limits the actions (429) it waits and retries with growing pauses; if X rejects them (401/403) it stops.
-- **Dry run** mode to try the queue without unfollowing anyone.
-- **English and Spanish**, picked automatically from your browser language. You can override it in Settings.
+- Scans the accounts you follow live and saves the result in your browser for next time.
+- Sorts them into three tabs: Not following back, Whitelist and Mutuals.
+- Keeps a whitelist. Use ☆ to keep accounts even if they don't follow you back, and export or import the list as JSON.
+- Searches by name, username or bio, hides verified or private accounts, and sorts by follow order, followers or name.
+- Unfollows only the accounts you select, one at a time, with random pauses (6–10 s by default) and a stop button.
+- Waits and retries with growing pauses if X rate-limits the actions (429), and stops if X rejects them (401/403).
+- Has a dry run mode to try the queue without unfollowing anyone.
+- Comes in English and Spanish, picked automatically from your browser language. You can override it in Settings.
 
 ## How it works
 
-It is a single JavaScript file with no dependencies and no build step. It runs on the x.com page, with your session, and draws its interface in a Shadow DOM on top of the page. There is no server: nothing leaves your browser.
+It is a single JavaScript file with no dependencies and no build step. It runs on the x.com page, with your session, and draws its interface in a Shadow DOM on top of the page. There is no server and nothing is sent to third parties.
 
 It uses two internal endpoints of the X web client:
 
-- `GET /i/api/1.1/friends/list.json` — the accounts you follow, 200 per request. Each account carries a `followed_by` field, so your followers list is never downloaded.
-- `POST /i/api/1.1/friendships/destroy.json` — unfollow.
+- `GET /i/api/1.1/friends/list.json`: the accounts you follow, 200 per request. Each account carries a `followed_by` field, so your followers list is never downloaded.
+- `POST /i/api/1.1/friendships/destroy.json`: unfollow.
 
 These endpoints are undocumented and can change without notice.
 
