@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>X Unfollowers — demo</title>
+<link rel="icon" href="icon.png">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #000; color: #8b98a5; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; }
+  a { color: #1d9bf0; }
+</style>
+</head>
+<body>
+<p>Demo con datos de ejemplo: no toca X ni ninguna cuenta real.<br><a href="demo.html">Volver a abrir la demo</a> · <a href="./">Inicio</a></p>
+<script>
+// Sesión y API simuladas: la interfaz es la real, los datos son inventados.
+// Parámetros de desarrollo: ?n=2000 (cuentas), ?fail=429 | ?fail=403 (errores al dejar de seguir).
+document.cookie = 'ct0=demo';
+document.cookie = 'twid=u%3D1';
+try { localStorage.removeItem('xu:scan:1'); localStorage.removeItem('xu:whitelist:1'); } catch {}
+const params = new URLSearchParams(location.search);
+const TOTAL = Number(params.get('n') || 430);
+const FAIL = params.get('fail');
+const names = ['Ana Torres', 'Luis Pérez', 'DevDaily', 'María José', 'Noticias Tech', 'Pablo R.', 'Open Source Weekly', 'Carla 🌱', 'El Gato Programador', 'Sofía Mendoza', 'Café y Código', 'Iván Dorado', 'Mapas Raros', 'Lucía Vega', 'Ciencia en 1 min'];
+const bios = ['Ingeniera de software. Café y TypeScript.', '', 'Noticias diarias de tecnología y startups', 'Diseño de producto. Opiniones propias.', 'Hilos sobre historia, mapas y datos curiosos', 'Building in public 🚀 | indie hacker'];
+const all = Array.from({ length: TOTAL }, (_, i) => ({
+  id_str: String(1000 + i),
+  screen_name: 'usuario_' + (i + 1),
+  name: names[(i * 7) % names.length],
+  description: bios[(i * 5) % bios.length],
+  profile_image_url_https: '',
+  followers_count: Math.round(Math.pow(10, 1 + ((i * 7919) % 500) / 100)),
+  verified: false,
+  ext_is_blue_verified: i % 6 === 0,
+  protected: i % 11 === 0,
+  followed_by: i % 4 === 0,
+}));
+let destroyCalls = 0;
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
+window.fetch = async (url, opts = {}) => {
+  const u = new URL(url, location.href);
+  await new Promise((r) => setTimeout(r, 350));
+  if (u.pathname.endsWith('/friends/ids.json')) return json({ ids: all.map((x) => x.id_str), next_cursor_str: '0' });
+  if (u.pathname.endsWith('/friends/list.json')) {
+    const start = u.searchParams.get('cursor') === '-1' ? 0 : Number(u.searchParams.get('cursor'));
+    const end = start + 200;
+    return json({ users: all.slice(start, end), next_cursor_str: end >= all.length ? '0' : String(end) });
+  }
+  if (u.pathname.endsWith('/friendships/destroy.json')) {
+    destroyCalls++;
+    window.__destroyed = (window.__destroyed || []).concat(String(opts.body));
+    if (FAIL === '429' && destroyCalls === 2) return json({}, 429);
+    if (FAIL === '403' && destroyCalls === 2) return json({ errors: [{ message: 'Cuenta bloqueada temporalmente' }] }, 403);
+    return json({ id_str: '1' });
+  }
+  return json({}, 404);
+};
+</script>
+<script src="xunfollowers.js"></script>
+<script>
+// Arranca el escaneo solo para que la demo muestre resultados.
+const start = document.getElementById('xu-host')?.shadowRoot.querySelector('.empty .btn');
+if (start) start.click();
+</script>
+</body>
+</html>
