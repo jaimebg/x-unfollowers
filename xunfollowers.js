@@ -1,8 +1,8 @@
 /*
- * X Unfollowers — muestra qué cuentas que sigues en X no te siguen de vuelta.
- * Uso: abre x.com con tu sesión iniciada, pega este código en la consola y pulsa Enter.
- * No envía datos a ningún servidor: todo ocurre en tu navegador.
- * https://github.com/jaimebg/x-unfollowers — Licencia MIT
+ * X Unfollowers — see which accounts you follow on X don't follow you back.
+ * Usage: open x.com while logged in, paste this code into the console and press Enter.
+ * Nothing is sent to any server: everything runs in your browser.
+ * https://github.com/jaimebg/x-unfollowers — MIT License
  */
 (() => {
   'use strict';
@@ -14,14 +14,244 @@
     return;
   }
 
-  // Token público del cliente web de X (el mismo que usa x.com).
+  // Public token of the X web client (the same one x.com itself uses).
   const BEARER =
     'Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
   const API = location.origin + '/i/api/1.1';
   const PAGE = 100;
-  const DEFAULTS = { delayMin: 6, delayMax: 10, cooldownMin: 12, dryRun: false };
+  const DEFAULTS = { delayMin: 6, delayMax: 10, cooldownMin: 12, dryRun: false, lang: 'auto' };
 
-  // ── Utilidades ────────────────────────────────────────────────────────
+  // ── Translations ──────────────────────────────────────────────────────
+  const I18N = {
+    en: {
+      subScanning: 'Scanning the accounts you follow…',
+      subScanned: (n, when) => `Following ${n} accounts · scanned ${when}`,
+      subPartial: 'Incomplete scan',
+      subIdle: "Find out who doesn't follow you back",
+      agoNow: 'just now',
+      agoMin: (n) => `${n} min ago`,
+      agoHour: (n) => `${n} h ago`,
+      agoDay: (n) => `${n} ${n === 1 ? 'day' : 'days'} ago`,
+      dryPill: 'DRY RUN',
+      dryPillTitle: 'Nobody is actually unfollowed',
+      scan: 'Scan',
+      rescan: 'Scan again',
+      settings: 'Settings',
+      close: 'Close',
+      stop: 'Stop',
+      tabNon: 'Not following back',
+      tabWhite: 'Whitelist',
+      tabMutual: 'Mutuals',
+      searchPh: 'Search by name, username or bio',
+      search: 'Search',
+      sort: 'Sort',
+      sortRecent: 'Recently followed',
+      sortOldest: 'Followed longest ago',
+      sortFewest: 'Fewest followers',
+      sortMost: 'Most followers',
+      sortName: 'Name (A–Z)',
+      hideVerified: 'Hide verified',
+      hidePrivate: 'Hide private',
+      selectAll: (n) => `Select all (${n})`,
+      deselect: 'Clear selection',
+      results: (n) => `${n} ${n === 1 ? 'result' : 'results'}`,
+      stQueued: 'Queued',
+      stWorking: 'Working…',
+      stDone: 'Unfollowed',
+      stError: 'Error',
+      verified: 'Verified',
+      private: 'Private account',
+      followers: 'followers',
+      selectUser: (h) => `Select @${h}`,
+      wlAdd: "Add to whitelist (won't be unfollowed)",
+      wlRemove: 'Remove from whitelist',
+      wlAddAria: (h) => `Add @${h} to the whitelist`,
+      wlRemoveAria: (h) => `Remove @${h} from the whitelist`,
+      loginT: 'Log in to X',
+      loginP: 'Open x.com, log in and run X Unfollowers again in that tab.',
+      scanningT: 'Scanning…',
+      scanningP: 'Accounts will show up here as they are read.',
+      startT: "Who doesn't follow you back?",
+      startP: 'Review the accounts you follow on X and choose which ones to unfollow.',
+      startNote: 'Everything runs in your browser. Nothing is sent to third parties.',
+      noResultsT: 'No results',
+      noResultsP: 'No account matches the filters.',
+      allGoodT: 'All good',
+      allGoodP: 'Every account you follow either follows you back or is on your whitelist.',
+      wlEmptyT: 'Whitelist is empty',
+      wlEmptyP: "Use ☆ to keep accounts even if they don't follow you back.",
+      noMutualT: 'No mutuals',
+      noMutualP: 'None of the accounts you follow follows you back.',
+      selected: (n) => `${n} selected`,
+      barHint: 'Tick the accounts you want to unfollow',
+      unfollow: 'Unfollow',
+      unfollowN: (n) => `Unfollow (${n})`,
+      reading: 'Reading the accounts you follow…',
+      rateScan: (left) => `X rate-limited the requests. Resuming in ${left}…`,
+      unfollowing: (h) => `Unfollowing @${h}…`,
+      rateAct: (left) => `X rate-limited the actions. Resuming in ${left}…`,
+      nextIn: (s) => `Next in ${s} s…`,
+      scanStopped: 'Scan stopped. Results are incomplete.',
+      scanDone: (n) => `Scan complete: ${n} accounts don't follow you back.`,
+      scanFail: 'The scan could not be completed.',
+      badSession: 'Your X session is not valid. Reload x.com and try again.',
+      httpError: (s) => `X returned an error (${s}).`,
+      errNetwork: 'Network error',
+      errGone: 'Account no longer exists',
+      errRejected: (s, d) => `X rejected the action (${s})${d ? `: ${d}` : ''}`,
+      errStatus: (s) => `Error ${s}`,
+      stillLimited: 'X is still rate-limiting actions. Try again later.',
+      errStreak: 'Three errors in a row; stopped to be safe.',
+      summary: (done, total, dry) => `Unfollowed ${done} of ${total}${dry ? ' (dry run)' : ''}.`,
+      confirmT: (n) => (n === 1 ? 'Unfollow 1 account?' : `Unfollow ${n} accounts?`),
+      etaShort: 'less than 1 min',
+      eta: (m) => `about ${m} min`,
+      confirmP: (eta) => `This will take ${eta}, pausing between accounts. Keep this tab open; you can stop at any time.`,
+      noteDry: 'Dry run is on: nobody will be unfollowed.',
+      noteRisk: 'X may rate-limit or restrict accounts that perform many automated actions. Small batches are safer.',
+      cancel: 'Cancel',
+      save: 'Save',
+      setDelay: 'Wait between accounts',
+      setDelayHelp: 'Seconds, random between min and max',
+      setCool: 'Pause when X rate-limits',
+      setCoolHelp: 'Minutes; doubles on each retry',
+      setDry: 'Dry run',
+      setDryHelp: 'Runs the queue without unfollowing anyone',
+      setLang: 'Language',
+      langAuto: 'Automatic',
+      wlCount: (n) => `${n} ${n === 1 ? 'account' : 'accounts'} saved`,
+      exportBtn: 'Export',
+      importBtn: 'Import',
+      setCache: 'Saved scan',
+      setCacheHelp: 'Stored in this browser',
+      deleteBtn: 'Delete',
+      imported: (n) => `${n} ${n === 1 ? 'account' : 'accounts'} added to the whitelist.`,
+      badFile: 'The file is not in a valid format.',
+      background: 'Still working in the background. Run it again to see progress.',
+    },
+    es: {
+      subScanning: 'Escaneando tu lista de seguidos…',
+      subScanned: (n, when) => `Sigues a ${n} cuentas · escaneado ${when}`,
+      subPartial: 'Escaneo incompleto',
+      subIdle: 'Descubre quién no te sigue de vuelta',
+      agoNow: 'hace un momento',
+      agoMin: (n) => `hace ${n} min`,
+      agoHour: (n) => `hace ${n} h`,
+      agoDay: (n) => `hace ${n} ${n === 1 ? 'día' : 'días'}`,
+      dryPill: 'SIMULACIÓN',
+      dryPillTitle: 'No se deja de seguir a nadie',
+      scan: 'Escanear',
+      rescan: 'Volver a escanear',
+      settings: 'Ajustes',
+      close: 'Cerrar',
+      stop: 'Detener',
+      tabNon: 'No te siguen',
+      tabWhite: 'Lista blanca',
+      tabMutual: 'Mutuos',
+      searchPh: 'Buscar por nombre, usuario o bio',
+      search: 'Buscar',
+      sort: 'Ordenar',
+      sortRecent: 'Seguidos recientemente',
+      sortOldest: 'Seguidos hace más tiempo',
+      sortFewest: 'Menos seguidores',
+      sortMost: 'Más seguidores',
+      sortName: 'Nombre (A–Z)',
+      hideVerified: 'Ocultar verificados',
+      hidePrivate: 'Ocultar privados',
+      selectAll: (n) => `Seleccionar todos (${n})`,
+      deselect: 'Quitar selección',
+      results: (n) => `${n} ${n === 1 ? 'resultado' : 'resultados'}`,
+      stQueued: 'En cola',
+      stWorking: 'Procesando…',
+      stDone: 'Dejado de seguir',
+      stError: 'Error',
+      verified: 'Verificado',
+      private: 'Cuenta privada',
+      followers: 'seguidores',
+      selectUser: (h) => `Seleccionar a @${h}`,
+      wlAdd: 'Añadir a la lista blanca (no se dejará de seguir)',
+      wlRemove: 'Quitar de la lista blanca',
+      wlAddAria: (h) => `Añadir a @${h} a la lista blanca`,
+      wlRemoveAria: (h) => `Quitar a @${h} de la lista blanca`,
+      loginT: 'Inicia sesión en X',
+      loginP: 'Abre x.com, inicia sesión y vuelve a ejecutar X Unfollowers en esa pestaña.',
+      scanningT: 'Escaneando…',
+      scanningP: 'Las cuentas irán apareciendo aquí a medida que se leen.',
+      startT: '¿Quién no te sigue de vuelta?',
+      startP: 'Revisa las cuentas que sigues en X y elige a cuáles dejar de seguir.',
+      startNote: 'Todo se ejecuta en tu navegador. No se envía nada a terceros.',
+      noResultsT: 'Sin resultados',
+      noResultsP: 'Ninguna cuenta coincide con los filtros.',
+      allGoodT: 'Todo en orden',
+      allGoodP: 'Todas las cuentas que sigues te siguen o están en tu lista blanca.',
+      wlEmptyT: 'Lista blanca vacía',
+      wlEmptyP: 'Marca con ☆ las cuentas que quieres conservar aunque no te sigan.',
+      noMutualT: 'Sin mutuos',
+      noMutualP: 'Ninguna de las cuentas que sigues te sigue de vuelta.',
+      selected: (n) => (n === 1 ? '1 seleccionada' : `${n} seleccionadas`),
+      barHint: 'Marca las cuentas que quieres dejar de seguir',
+      unfollow: 'Dejar de seguir',
+      unfollowN: (n) => `Dejar de seguir (${n})`,
+      reading: 'Leyendo cuentas que sigues…',
+      rateScan: (left) => `X limitó las peticiones. Reanudando en ${left}…`,
+      unfollowing: (h) => `Dejando de seguir a @${h}…`,
+      rateAct: (left) => `X limitó las acciones. Reanudando en ${left}…`,
+      nextIn: (s) => `Siguiente en ${s} s…`,
+      scanStopped: 'Escaneo detenido. Los resultados están incompletos.',
+      scanDone: (n) => `Escaneo completo: ${n} cuentas no te siguen.`,
+      scanFail: 'No se pudo completar el escaneo.',
+      badSession: 'Tu sesión de X no es válida. Recarga x.com e inténtalo de nuevo.',
+      httpError: (s) => `X respondió con un error (${s}).`,
+      errNetwork: 'Error de red',
+      errGone: 'La cuenta ya no existe',
+      errRejected: (s, d) => `X rechazó la acción (${s})${d ? `: ${d}` : ''}`,
+      errStatus: (s) => `Error ${s}`,
+      stillLimited: 'X sigue limitando las acciones. Inténtalo más tarde.',
+      errStreak: 'Tres errores seguidos; se detuvo por seguridad.',
+      summary: (done, total, dry) => `Dejaste de seguir a ${done} de ${total}${dry ? ' (simulación)' : ''}.`,
+      confirmT: (n) => (n === 1 ? '¿Dejar de seguir a 1 cuenta?' : `¿Dejar de seguir a ${n} cuentas?`),
+      etaShort: 'menos de 1 min',
+      eta: (m) => `alrededor de ${m} min`,
+      confirmP: (eta) => `Tardará ${eta}, con pausas entre cada una. Mantén esta pestaña abierta; puedes detenerlo en cualquier momento.`,
+      noteDry: 'Modo simulación activo: no se dejará de seguir a nadie.',
+      noteRisk: 'X puede limitar o restringir cuentas que hacen muchas acciones automatizadas. Mejor en tandas pequeñas.',
+      cancel: 'Cancelar',
+      save: 'Guardar',
+      setDelay: 'Espera entre cada cuenta',
+      setDelayHelp: 'Segundos, al azar entre mínimo y máximo',
+      setCool: 'Pausa si X limita las acciones',
+      setCoolHelp: 'Minutos; se duplica en cada reintento',
+      setDry: 'Modo simulación',
+      setDryHelp: 'Recorre la cola sin dejar de seguir a nadie',
+      setLang: 'Idioma',
+      langAuto: 'Automático',
+      wlCount: (n) => `${n} ${n === 1 ? 'cuenta guardada' : 'cuentas guardadas'}`,
+      exportBtn: 'Exportar',
+      importBtn: 'Importar',
+      setCache: 'Escaneo guardado',
+      setCacheHelp: 'Se guarda en este navegador',
+      deleteBtn: 'Borrar',
+      imported: (n) => `${n} ${n === 1 ? 'cuenta añadida' : 'cuentas añadidas'} a la lista blanca.`,
+      badFile: 'El archivo no tiene un formato válido.',
+      background: 'Sigue trabajando en segundo plano. Vuelve a ejecutarlo para ver el progreso.',
+    },
+  };
+
+  const detectLang = () => {
+    const prefs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'en'];
+    for (const pref of prefs) {
+      const code = String(pref).toLowerCase().slice(0, 2);
+      if (I18N[code]) return code;
+    }
+    return 'en';
+  };
+  let L = 'en';
+  const t = (k, ...args) => {
+    const v = I18N[L][k] ?? I18N.en[k];
+    return typeof v === 'function' ? v(...args) : v;
+  };
+
+  // ── Helpers ───────────────────────────────────────────────────────────
   const cookie = (name) => {
     const m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
     return m ? m[1] : null;
@@ -57,12 +287,12 @@
       try {
         localStorage.removeItem(k);
       } catch {
-        /* sin almacenamiento */
+        /* storage unavailable */
       }
     },
   };
 
-  // Espera cancelable; calcula por reloj para no desviarse en pestañas en segundo plano.
+  // Cancellable wait; driven by the clock so background-tab throttling can't stretch it.
   const wait = (ms, isCancelled, onTick) =>
     new Promise((resolve) => {
       const end = Date.now() + ms;
@@ -86,15 +316,16 @@
     const s = Math.ceil(ms / 1000);
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   };
-  const compact = new Intl.NumberFormat('es', { notation: 'compact', maximumFractionDigits: 1 });
-  const ago = (t) => {
-    const mins = Math.round((Date.now() - t) / 60000);
-    if (mins < 1) return 'hace un momento';
-    if (mins < 60) return `hace ${mins} min`;
+  let numberFormat;
+  const compact = (n) =>
+    (numberFormat ||= new Intl.NumberFormat(L, { notation: 'compact', maximumFractionDigits: 1 })).format(n);
+  const ago = (time) => {
+    const mins = Math.round((Date.now() - time) / 60000);
+    if (mins < 1) return t('agoNow');
+    if (mins < 60) return t('agoMin', mins);
     const hrs = Math.round(mins / 60);
-    if (hrs < 24) return `hace ${hrs} h`;
-    const days = Math.round(hrs / 24);
-    return `hace ${days} ${days === 1 ? 'día' : 'días'}`;
+    if (hrs < 24) return t('agoHour', hrs);
+    return t('agoDay', Math.round(hrs / 24));
   };
 
   const el = (tag, attrs, ...kids) => {
@@ -113,7 +344,7 @@
     return n;
   };
 
-  // ── Estado ────────────────────────────────────────────────────────────
+  // ── State ─────────────────────────────────────────────────────────────
   const S = {
     me: myId(),
     users: [],
@@ -137,6 +368,11 @@
     settings: { ...DEFAULTS, ...store.get('xu:settings', {}) },
   };
   const key = (name) => `xu:${name}:${S.me}`;
+  const applyLang = () => {
+    L = I18N[S.settings.lang] ? S.settings.lang : detectLang();
+    numberFormat = null;
+  };
+  applyLang();
 
   const saveCache = () => {
     if (!S.scannedAt || S.partial) return;
@@ -182,7 +418,7 @@
     oldest: (a, b) => b.order - a.order,
     fewest: (a, b) => a.followers - b.followers,
     most: (a, b) => b.followers - a.followers,
-    name: (a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }),
+    name: (a, b) => a.name.localeCompare(b.name, L, { sensitivity: 'base' }),
   };
 
   const visible = () => {
@@ -207,7 +443,7 @@
     return !u.gone && (!st || st === 'error');
   };
 
-  // ── API de X ──────────────────────────────────────────────────────────
+  // ── X API ─────────────────────────────────────────────────────────────
   const fetchTotal = async () => {
     try {
       let cursor = '-1';
@@ -255,15 +491,15 @@
             resetWait(r, 5 * 60000),
             () => S.scanStop,
             (left) => {
-              S.scanMsg = `X limitó las peticiones. Reanudando en ${clock(left)}…`;
+              S.scanMsg = t('rateScan', clock(left));
               renderBanner();
             },
           );
           S.scanMsg = '';
           continue;
         }
-        if (r.status === 401 || r.status === 403) throw new Error('Tu sesión de X no es válida. Recarga x.com e inténtalo de nuevo.');
-        if (!r.ok) throw new Error(`X respondió con un error (${r.status}).`);
+        if (r.status === 401 || r.status === 403) throw new Error(t('badSession'));
+        if (!r.ok) throw new Error(t('httpError', r.status));
         const d = await r.json();
         for (const raw of d.users || []) {
           if (!raw || !raw.id_str || S.byId.has(raw.id_str)) continue;
@@ -276,15 +512,15 @@
         if (cursor !== '0') await wait(700, () => S.scanStop);
       }
       if (S.scanStop) {
-        toast('Escaneo detenido. Los resultados están incompletos.');
+        toast(t('scanStopped'));
       } else {
         S.partial = false;
         S.scannedAt = Date.now();
         saveCache();
-        toast(`Escaneo completo: ${countTab('non') + countTab('white')} cuentas no te siguen.`);
+        toast(t('scanDone', countTab('non') + countTab('white')));
       }
     } catch (e) {
-      toast(e && e.message ? e.message : 'No se pudo completar el escaneo.', true);
+      toast(e && e.message ? e.message : t('scanFail'), true);
     } finally {
       S.scanning = false;
       update();
@@ -305,21 +541,21 @@
         body: `user_id=${encodeURIComponent(id)}`,
       });
     } catch {
-      return { type: 'error', msg: 'Error de red' };
+      return { type: 'error', msg: t('errNetwork') };
     }
     if (r.ok) return { type: 'ok' };
     if (r.status === 429) return { type: 'rate' };
-    if (r.status === 404) return { type: 'error', msg: 'La cuenta ya no existe' };
+    if (r.status === 404) return { type: 'error', msg: t('errGone') };
     if (r.status === 401 || r.status === 403) {
       let detail = '';
       try {
         detail = (await r.json()).errors?.[0]?.message || '';
       } catch {
-        /* sin cuerpo */
+        /* no body */
       }
-      return { type: 'fatal', msg: `X rechazó la acción (${r.status})${detail ? `: ${detail}` : ''}` };
+      return { type: 'fatal', msg: t('errRejected', r.status, detail) };
     }
-    return { type: 'error', msg: `Error ${r.status}` };
+    return { type: 'error', msg: t('errStatus', r.status) };
   };
 
   const runQueue = async (ids) => {
@@ -333,7 +569,7 @@
       const u = S.byId.get(id);
       if (!u) continue;
       S.status.set(id, 'working');
-      Q.msg = `Dejando de seguir a @${u.handle}…`;
+      Q.msg = t('unfollowing', u.handle);
       update();
 
       let res = await unfollowOne(id);
@@ -342,7 +578,7 @@
           S.settings.cooldownMin * 60000 * 2 ** (attempt - 1),
           () => Q.stop,
           (left) => {
-            Q.msg = `X limitó las acciones. Reanudando en ${clock(left)}…`;
+            Q.msg = t('rateAct', clock(left));
             renderBanner();
           },
         );
@@ -357,14 +593,14 @@
         saveCache();
       } else if (res.type === 'rate') {
         S.status.delete(id);
-        if (!Q.stop) Q.fatal = 'X sigue limitando las acciones. Inténtalo más tarde.';
+        if (!Q.stop) Q.fatal = t('stillLimited');
         break;
       } else {
         S.status.set(id, 'error');
         u.err = res.type === 'fatal' ? '' : res.msg;
         Q.failed++;
         if (res.type === 'fatal') Q.fatal = res.msg;
-        else if (++streak >= 3) Q.fatal = 'Tres errores seguidos; se detuvo por seguridad.';
+        else if (++streak >= 3) Q.fatal = t('errStreak');
         if (Q.fatal) break;
       }
       update();
@@ -373,7 +609,7 @@
           rand(S.settings.delayMin, S.settings.delayMax) * 1000,
           () => Q.stop,
           (left) => {
-            Q.msg = `Siguiente en ${Math.ceil(left / 1000)} s…`;
+            Q.msg = t('nextIn', Math.ceil(left / 1000));
             renderBanner();
           },
         );
@@ -384,13 +620,12 @@
       if (st === 'queued' || st === 'working') S.status.delete(id);
     }
     S.queue = null;
-    const sim = S.settings.dryRun ? ' (simulación)' : '';
-    const base = `Dejaste de seguir a ${Q.done} de ${Q.total}${sim}.`;
+    const base = t('summary', Q.done, Q.total, S.settings.dryRun);
     toast(Q.fatal ? `${base} ${Q.fatal}` : base, !!Q.fatal);
     update();
   };
 
-  // ── Interfaz ──────────────────────────────────────────────────────────
+  // ── UI ────────────────────────────────────────────────────────────────
   const CSS = `
 :host { all: initial; }
 * { box-sizing: border-box; }
@@ -498,6 +733,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
 .field small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
 .field input[type=number] { width:64px; height:34px; border-radius:8px; border:1px solid var(--line); background:var(--bg); text-align:center; }
 .field input[type=checkbox] { width:18px; height:18px; accent-color:var(--accent); }
+.field select { height:34px; border-radius:8px; }
 .nums { display:flex; align-items:center; gap:6px; color:var(--muted); flex:none; }
 .note { background:color-mix(in srgb, var(--gold) 14%, transparent); border-radius:10px; padding:10px 12px; font-size:13px; color:var(--text); }
 
@@ -515,7 +751,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
   } catch {
     root.append(el('style', { text: CSS }));
   }
-  // Evita que los atajos de teclado de X se disparen al escribir aquí.
+  // Keep X's keyboard shortcuts from firing while typing in here.
   for (const type of ['keydown', 'keypress', 'keyup']) {
     host.addEventListener(type, (e) => {
       if (type === 'keydown' && e.key === 'Escape') closeModal();
@@ -533,15 +769,15 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
   };
 
   const TABS = [
-    ['non', 'No te siguen'],
-    ['white', 'Lista blanca'],
-    ['mutual', 'Mutuos'],
+    ['non', 'tabNon'],
+    ['white', 'tabWhite'],
+    ['mutual', 'tabMutual'],
   ];
 
   const build = () => {
     R.sub = el('div', { class: 'sub' });
-    R.sim = el('span', { class: 'pill', text: 'SIMULACIÓN', title: 'No se deja de seguir a nadie' });
-    R.scan = el('button', { class: 'btn', onclick: scan });
+    R.dry = el('span', { class: 'pill', text: t('dryPill'), title: t('dryPillTitle') });
+    R.scan = el('button', { class: 'btn', text: t('rescan'), onclick: scan });
     R.top = el(
       'header',
       { class: 'top' },
@@ -549,10 +785,10 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
         'div',
         { class: 'wrap' },
         el('div', { class: 'grow' }, el('div', { class: 'brand', text: 'X Unfollowers' }), R.sub),
-        R.sim,
+        R.dry,
         R.scan,
-        el('button', { class: 'icon', title: 'Ajustes', 'aria-label': 'Ajustes', text: '⚙', onclick: openSettings }),
-        el('button', { class: 'icon', title: 'Cerrar', 'aria-label': 'Cerrar', text: '✕', onclick: hide }),
+        el('button', { class: 'icon', title: t('settings'), 'aria-label': t('settings'), text: '⚙', onclick: openSettings }),
+        el('button', { class: 'icon', title: t('close'), 'aria-label': t('close'), text: '✕', onclick: hide }),
       ),
     );
 
@@ -560,7 +796,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
     R.bFill = el('div', { class: 'fill' });
     R.bStop = el('button', {
       class: 'btn',
-      text: 'Detener',
+      text: t('stop'),
       onclick: () => {
         if (S.queue) S.queue.stop = true;
         if (S.scanning) S.scanStop = true;
@@ -592,7 +828,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
                 update();
               },
             },
-            label,
+            t(label),
             n,
           );
           R.tabBtns[id] = { b, n };
@@ -604,8 +840,9 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
     R.search = el('input', {
       class: 'search',
       type: 'search',
-      placeholder: 'Buscar por nombre, usuario o bio',
-      'aria-label': 'Buscar',
+      placeholder: t('searchPh'),
+      'aria-label': t('search'),
+      value: S.q,
       oninput: (e) => {
         S.q = e.target.value;
         S.limit = PAGE;
@@ -616,32 +853,33 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
     R.sort = el(
       'select',
       {
-        'aria-label': 'Ordenar',
+        'aria-label': t('sort'),
         onchange: (e) => {
           S.sort = e.target.value;
           renderList();
         },
       },
       [
-        ['recent', 'Seguidos recientemente'],
-        ['oldest', 'Seguidos hace más tiempo'],
-        ['fewest', 'Menos seguidores'],
-        ['most', 'Más seguidores'],
-        ['name', 'Nombre (A–Z)'],
-      ].map(([value, text]) => el('option', { value, text })),
+        ['recent', 'sortRecent'],
+        ['oldest', 'sortOldest'],
+        ['fewest', 'sortFewest'],
+        ['most', 'sortMost'],
+        ['name', 'sortName'],
+      ].map(([value, label]) => el('option', { value, text: t(label) })),
     );
-    const chip = (prop, text) =>
+    R.sort.value = S.sort;
+    const chip = (prop, label) =>
       el('button', {
         class: 'chip',
-        text,
+        text: t(label),
         onclick: () => {
           S[prop] = !S[prop];
           S.limit = PAGE;
           update();
         },
       });
-    R.chipV = chip('hideVerified', 'Ocultar verificados');
-    R.chipP = chip('hidePrivate', 'Ocultar privados');
+    R.chipV = chip('hideVerified', 'hideVerified');
+    R.chipP = chip('hidePrivate', 'hidePrivate');
     R.selAll = el('button', {
       class: 'link',
       onclick: () => {
@@ -671,23 +909,22 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
 
     R.selN = el('span', { class: 'sel-n' });
     R.hint = el('span', { class: 'hint grow' });
-    R.go = el('button', { class: 'btn danger', text: 'Dejar de seguir', onclick: confirmUnfollow });
+    R.go = el('button', { class: 'btn danger', onclick: confirmUnfollow });
     R.bar = el('footer', { class: 'bar' }, el('div', { class: 'wrap' }, R.selN, R.hint, R.go));
 
-    R.app = el('div', { class: 'app' }, R.top, R.banner, R.tabs, R.tools, R.list, R.bar);
+    R.app = el('div', { class: 'app', lang: L }, R.top, R.banner, R.tabs, R.tools, R.list, R.bar);
     root.append(R.app);
   };
 
   const renderTop = () => {
     R.app.className = `app ${theme()}`;
-    R.sim.hidden = !S.settings.dryRun;
+    R.dry.hidden = !S.settings.dryRun;
     R.scan.hidden = !S.users.length;
     R.scan.disabled = S.scanning || !!S.queue;
-    R.scan.textContent = 'Volver a escanear';
-    if (S.scanning) R.sub.textContent = 'Escaneando tu lista de seguidos…';
-    else if (S.scannedAt) R.sub.textContent = `Sigues a ${S.users.filter((u) => !u.gone).length} cuentas · escaneado ${ago(S.scannedAt)}`;
-    else if (S.users.length) R.sub.textContent = 'Escaneo incompleto';
-    else R.sub.textContent = 'Descubre quién no te sigue de vuelta';
+    if (S.scanning) R.sub.textContent = t('subScanning');
+    else if (S.scannedAt) R.sub.textContent = t('subScanned', S.users.filter((u) => !u.gone).length, ago(S.scannedAt));
+    else if (S.users.length) R.sub.textContent = t('subPartial');
+    else R.sub.textContent = t('subIdle');
   };
 
   const renderBanner = () => {
@@ -701,7 +938,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
       R.bFill.style.width = `${(Q.done / Q.total) * 100}%`;
     } else {
       const n = S.users.length;
-      R.bMsg.append(el('b', { text: S.total ? `${n} / ${S.total}` : `${n}` }), ` · ${S.scanMsg || 'Leyendo cuentas que sigues…'}`);
+      R.bMsg.append(el('b', { text: S.total ? `${n} / ${S.total}` : `${n}` }), ` · ${S.scanMsg || t('reading')}`);
       R.bFill.className = S.total ? 'fill' : 'fill indet';
       R.bFill.style.width = S.total ? `${Math.min(100, (n / S.total) * 100)}%` : '';
     }
@@ -722,12 +959,12 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
     const pick = list.filter(selectable);
     R.selAll.hidden = S.tab !== 'non' || !pick.length;
     const all = pick.length > 0 && pick.every((u) => S.selected.has(u.id));
-    R.selAll.textContent = all ? 'Quitar selección' : `Seleccionar todos (${pick.length})`;
+    R.selAll.textContent = all ? t('deselect') : t('selectAll', pick.length);
     R.selAll.disabled = !!S.queue || S.scanning;
-    R.count.textContent = S.q || S.hideVerified || S.hidePrivate ? `${list.length} resultados` : '';
+    R.count.textContent = S.q || S.hideVerified || S.hidePrivate ? t('results', list.length) : '';
   };
 
-  const STATE_TEXT = { queued: 'En cola', working: 'Procesando…', done: 'Dejado de seguir', error: 'Error' };
+  const STATE_KEY = { queued: 'stQueued', working: 'stWorking', done: 'stDone', error: 'stError' };
 
   const row = (u) => {
     const st = S.status.get(u.id);
@@ -779,7 +1016,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
               type: 'checkbox',
               checked: sel,
               disabled: !canPick,
-              'aria-label': `Seleccionar a @${u.handle}`,
+              'aria-label': t('selectUser', u.handle),
               onchange: toggle,
             }),
         ),
@@ -791,8 +1028,8 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
           'div',
           { class: 'line1' },
           el('span', { class: 'name', text: u.name }),
-          u.verified && el('span', { class: 'badge', text: '✓', title: 'Verificado' }),
-          u.protected && el('span', { class: 'lock', text: '🔒', title: 'Cuenta privada' }),
+          u.verified && el('span', { class: 'badge', text: '✓', title: t('verified') }),
+          u.protected && el('span', { class: 'lock', text: '🔒', title: t('private') }),
         ),
         el('a', {
           class: 'handle',
@@ -804,15 +1041,15 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
         u.bio && el('div', { class: 'bio', text: u.bio.replace(/\s+/g, ' ') }),
       ),
       st
-        ? el('div', { class: `state ${st}`, text: st === 'error' && u.err ? u.err : STATE_TEXT[st] })
-        : el('div', { class: 'meta' }, el('b', { text: compact.format(u.followers) }), 'seguidores'),
+        ? el('div', { class: `state ${st}`, text: st === 'error' && u.err ? u.err : t(STATE_KEY[st]) })
+        : el('div', { class: 'meta' }, el('b', { text: compact(u.followers) }), t('followers')),
       S.tab !== 'mutual' &&
         !u.gone &&
         el('button', {
           class: starred ? 'star on' : 'star',
           text: starred ? '★' : '☆',
-          title: starred ? 'Quitar de la lista blanca' : 'Añadir a la lista blanca (no se dejará de seguir)',
-          'aria-label': starred ? `Quitar a @${u.handle} de la lista blanca` : `Añadir a @${u.handle} a la lista blanca`,
+          title: starred ? t('wlRemove') : t('wlAdd'),
+          'aria-label': starred ? t('wlRemoveAria', u.handle) : t('wlAddAria', u.handle),
           disabled: !!S.queue,
           onclick: () => {
             if (starred) delete S.whitelist[u.id];
@@ -830,38 +1067,32 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
 
   const renderList = () => {
     if (!S.me || !cookie('ct0')) {
-      R.rows.replaceChildren(
-        emptyState('Inicia sesión en X', 'Abre x.com, inicia sesión y vuelve a abrir X Unfollowers en esa pestaña.'),
-      );
+      R.rows.replaceChildren(emptyState(t('loginT'), t('loginP')));
       return;
     }
     if (!S.users.length) {
       R.rows.replaceChildren(
         S.scanning
-          ? emptyState('Escaneando…', 'Las cuentas irán apareciendo aquí a medida que se leen.')
-          : emptyState(
-              '¿Quién no te sigue de vuelta?',
-              'Revisa las cuentas que sigues en X y elige a cuáles dejar de seguir.',
-              [
-                el('button', { class: 'btn primary', text: 'Escanear', onclick: scan }),
-                el('small', { text: 'Todo se ejecuta en tu navegador. No se envía nada a terceros.' }),
-              ],
-            ),
+          ? emptyState(t('scanningT'), t('scanningP'))
+          : emptyState(t('startT'), t('startP'), [
+              el('button', { class: 'btn primary', text: t('scan'), onclick: scan }),
+              el('small', { text: t('startNote') }),
+            ]),
       );
       return;
     }
     const list = visible();
     R.shown = list.length;
     if (!list.length) {
-      const msg =
+      const which =
         S.q || S.hideVerified || S.hidePrivate
-          ? ['Sin resultados', 'Ninguna cuenta coincide con los filtros.']
+          ? 'noResults'
           : S.tab === 'non'
-            ? ['Todo en orden', 'Todas las cuentas que sigues te siguen o están en tu lista blanca.']
+            ? 'allGood'
             : S.tab === 'white'
-              ? ['Lista blanca vacía', 'Marca con ☆ las cuentas que quieres conservar aunque no te sigan.']
-              : ['Sin mutuos', 'Ninguna de las cuentas que sigues te sigue de vuelta.'];
-      R.rows.replaceChildren(emptyState(msg[0], msg[1]));
+              ? 'wlEmpty'
+              : 'noMutual';
+      R.rows.replaceChildren(emptyState(t(`${which}T`), t(`${which}P`)));
       return;
     }
     R.rows.replaceChildren(...list.slice(0, S.limit).map(row));
@@ -870,10 +1101,10 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
   const renderBar = () => {
     const n = S.selected.size;
     R.bar.hidden = S.tab !== 'non' || !S.users.length;
-    R.selN.textContent = n === 1 ? '1 seleccionada' : `${n} seleccionadas`;
-    R.hint.textContent = n ? '' : 'Marca las cuentas que quieres dejar de seguir';
+    R.selN.textContent = t('selected', n);
+    R.hint.textContent = n ? '' : t('barHint');
     R.go.disabled = !n || !!S.queue || S.scanning;
-    R.go.textContent = n ? `Dejar de seguir (${n})` : 'Dejar de seguir';
+    R.go.textContent = n ? t('unfollowN', n) : t('unfollow');
   };
 
   const update = () => {
@@ -885,7 +1116,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
     renderBar();
   };
 
-  // ── Modales y avisos ──────────────────────────────────────────────────
+  // ── Modals and toasts ─────────────────────────────────────────────────
   let toastTimer;
   const toast = (text, bad) => {
     if (R.toast) R.toast.remove();
@@ -919,27 +1150,19 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
   function confirmUnfollow() {
     const ids = S.users.filter((u) => S.selected.has(u.id) && selectable(u)).map((u) => u.id);
     if (!ids.length) return;
-    const avg = (S.settings.delayMin + S.settings.delayMax) / 2;
-    const secs = (ids.length - 1) * avg;
-    const eta = secs < 60 ? 'menos de 1 min' : `alrededor de ${Math.round(secs / 60)} min`;
+    const secs = ((ids.length - 1) * (S.settings.delayMin + S.settings.delayMax)) / 2;
+    const eta = secs < 60 ? t('etaShort') : t('eta', Math.round(secs / 60));
     openModal(
-      el('h3', { text: ids.length === 1 ? '¿Dejar de seguir a 1 cuenta?' : `¿Dejar de seguir a ${ids.length} cuentas?` }),
-      el('p', {
-        text: `Tardará ${eta}, con pausas entre cada una. Mantén esta pestaña abierta; puedes detenerlo en cualquier momento.`,
-      }),
-      S.settings.dryRun
-        ? el('div', { class: 'note', text: 'Modo simulación activo: no se dejará de seguir a nadie.' })
-        : el('div', {
-            class: 'note',
-            text: 'X puede limitar o restringir cuentas que hacen muchas acciones automatizadas. Mejor en tandas pequeñas.',
-          }),
+      el('h3', { text: t('confirmT', ids.length) }),
+      el('p', { text: t('confirmP', eta) }),
+      el('div', { class: 'note', text: S.settings.dryRun ? t('noteDry') : t('noteRisk') }),
       el(
         'div',
         { class: 'acts' },
-        el('button', { class: 'btn', text: 'Cancelar', onclick: closeModal }),
+        el('button', { class: 'btn', text: t('cancel'), onclick: closeModal }),
         el('button', {
           class: 'btn danger',
-          text: 'Dejar de seguir',
+          text: t('unfollow'),
           onclick: () => {
             closeModal();
             runQueue(ids);
@@ -956,37 +1179,42 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
     const dMax = num(s.delayMax, 2);
     const cool = num(s.cooldownMin, 1);
     const dry = el('input', { type: 'checkbox', checked: s.dryRun });
+    const lang = el(
+      'select',
+      { 'aria-label': t('setLang') },
+      el('option', { value: 'auto', text: t('langAuto') }),
+      el('option', { value: 'en', text: 'English' }),
+      el('option', { value: 'es', text: 'Español' }),
+    );
+    lang.value = I18N[s.lang] ? s.lang : 'auto';
     const file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: importWhitelist });
     const field = (title, help, control) =>
       el('label', { class: 'field' }, el('span', null, title, help && el('small', { text: help })), control);
     openModal(
-      el('h3', { text: 'Ajustes' }),
-      field(
-        'Espera entre cada cuenta',
-        'Segundos, al azar entre mínimo y máximo',
-        el('span', { class: 'nums' }, dMin, '–', dMax),
-      ),
-      field('Pausa si X limita las acciones', 'Minutos; se duplica en cada reintento', cool),
-      field('Modo simulación', 'Recorre la cola sin dejar de seguir a nadie', dry),
+      el('h3', { text: t('settings') }),
+      field(t('setDelay'), t('setDelayHelp'), el('span', { class: 'nums' }, dMin, '–', dMax)),
+      field(t('setCool'), t('setCoolHelp'), cool),
+      field(t('setDry'), t('setDryHelp'), dry),
+      field(t('setLang'), '', lang),
       el(
         'div',
         { class: 'field' },
-        el('span', null, 'Lista blanca', el('small', { text: `${Object.keys(S.whitelist).length} cuentas guardadas` })),
+        el('span', null, t('tabWhite'), el('small', { text: t('wlCount', Object.keys(S.whitelist).length) })),
         el(
           'span',
           { class: 'nums' },
-          el('button', { class: 'link', text: 'Exportar', onclick: exportWhitelist }),
-          el('button', { class: 'link', text: 'Importar', onclick: () => file.click() }),
+          el('button', { class: 'link', text: t('exportBtn'), onclick: exportWhitelist }),
+          el('button', { class: 'link', text: t('importBtn'), onclick: () => file.click() }),
           file,
         ),
       ),
       el(
         'div',
         { class: 'field' },
-        el('span', null, 'Escaneo guardado', el('small', { text: 'Se guarda en este navegador' })),
+        el('span', null, t('setCache'), el('small', { text: t('setCacheHelp') })),
         el('button', {
           class: 'link',
-          text: 'Borrar',
+          text: t('deleteBtn'),
           disabled: S.scanning || !!S.queue,
           onclick: () => {
             store.del(key('scan'));
@@ -1002,10 +1230,10 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
       el(
         'div',
         { class: 'acts' },
-        el('button', { class: 'btn', text: 'Cancelar', onclick: closeModal }),
+        el('button', { class: 'btn', text: t('cancel'), onclick: closeModal }),
         el('button', {
           class: 'btn primary',
-          text: 'Guardar',
+          text: t('save'),
           onclick: () => {
             const lo = Math.max(2, Math.round(Number(dMin.value)) || DEFAULTS.delayMin);
             const hi = Math.max(lo, Math.round(Number(dMax.value)) || lo);
@@ -1014,9 +1242,17 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
               delayMax: hi,
               cooldownMin: Math.max(1, Math.round(Number(cool.value)) || DEFAULTS.cooldownMin),
               dryRun: dry.checked,
+              lang: lang.value,
             };
             store.set('xu:settings', S.settings);
             closeModal();
+            const before = L;
+            applyLang();
+            if (L !== before) {
+              // Static labels are created once, so a language change rebuilds the shell.
+              R.app.remove();
+              build();
+            }
             update();
           },
         }),
@@ -1027,7 +1263,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
   function exportWhitelist() {
     const data = Object.entries(S.whitelist).map(([id, handle]) => ({ id, handle }));
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    const a = el('a', { href: url, download: 'x-unfollowers-lista-blanca.json' });
+    const a = el('a', { href: url, download: 'x-unfollowers-whitelist.json' });
     R.app.append(a);
     a.click();
     a.remove();
@@ -1039,7 +1275,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      if (!Array.isArray(data)) throw new Error('formato');
+      if (!Array.isArray(data)) throw new Error('format');
       const byHandle = new Map(S.users.map((u) => [u.handle.toLowerCase(), u]));
       let added = 0;
       for (const item of data) {
@@ -1054,13 +1290,13 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
       saveWhitelist();
       closeModal();
       update();
-      toast(`${added} cuentas añadidas a la lista blanca.`);
+      toast(t('imported', added));
     } catch {
-      toast('El archivo no tiene un formato válido.', true);
+      toast(t('badFile'), true);
     }
   }
 
-  // ── Mostrar / ocultar ─────────────────────────────────────────────────
+  // ── Show / hide ───────────────────────────────────────────────────────
   let prevOverflow = '';
   function show() {
     prevOverflow = document.documentElement.style.overflow;
@@ -1071,7 +1307,7 @@ select { height:38px; padding:0 12px; border-radius:999px; border:1px solid var(
   function hide() {
     host.style.display = 'none';
     document.documentElement.style.overflow = prevOverflow;
-    if (S.queue) console.info('[X Unfollowers] Sigue trabajando en segundo plano. Vuelve a abrirlo para ver el progreso.');
+    if (S.queue) console.info(`[X Unfollowers] ${t('background')}`);
   }
   host.__xuShow = show;
 

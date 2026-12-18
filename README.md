@@ -1,63 +1,67 @@
 # X Unfollowers
 
-Descubre qué cuentas que sigues en X (Twitter) no te siguen de vuelta y elige a cuáles dejar de seguir, con una interfaz que se abre dentro de x.com. Sin instalar nada y sin dar tu contraseña.
+Find out which accounts you follow on X (Twitter) don't follow you back, and choose which ones to unfollow, from an interface that opens right inside x.com. Nothing to install and no password needed.
 
-**➜ [jaimebg.github.io/x-unfollowers](https://jaimebg.github.io/x-unfollowers/)** (botón para copiar el código y demo interactiva)
+**➜ [jaimebg.github.io/x-unfollowers](https://jaimebg.github.io/x-unfollowers/)** (copy button and interactive demo)
 
-## Cómo se usa
+## How to use it
 
-1. Copia el código desde la [web](https://jaimebg.github.io/x-unfollowers/) o desde [`xunfollowers.js`](xunfollowers.js).
-2. Abre [x.com](https://x.com) con tu sesión iniciada y abre la consola: `⌘ ⌥ J` en Mac, `Ctrl Shift J` en Windows y Linux.
-3. Pega el código y pulsa Enter. Si el navegador pide confirmar el pegado, escribe `allow pasting` y pulsa Enter.
+1. Copy the code from the [website](https://jaimebg.github.io/x-unfollowers/) or from [`xunfollowers.js`](xunfollowers.js).
+2. Open [x.com](https://x.com) while logged in and open the console: `⌘ ⌥ J` on Mac, `Ctrl Shift J` on Windows and Linux.
+3. Paste the code and press Enter. If the browser asks you to confirm pasting, type `allow pasting` and press Enter.
 
-La web también ofrece un marcador (bookmarklet) para no tener que abrir la consola.
+The website also offers a bookmarklet, so you don't have to open the console.
 
-## Qué hace
+## What it does
 
-- **Escaneo en vivo** de tu lista de seguidos, guardado en tu navegador para la próxima vez.
-- **Pestañas**: No te siguen, Lista blanca y Mutuos.
-- **Lista blanca**: marca con ☆ las cuentas que quieres conservar. Se exporta e importa en JSON.
-- **Filtros**: búsqueda por nombre, usuario o bio; ocultar verificados o privados; orden por antigüedad, seguidores o nombre.
-- **Dejar de seguir por selección**, una a una, con pausas aleatorias (6–10 s por defecto) y botón para detener.
-- **Protecciones**: si X limita las acciones (429) espera y reintenta con pausas crecientes; si las rechaza (401/403) se detiene.
-- **Modo simulación** para probar la cola sin dejar de seguir a nadie.
+- **Live scan** of the accounts you follow, saved in your browser for next time.
+- **Tabs**: Not following back, Whitelist and Mutuals.
+- **Whitelist**: use ☆ to keep accounts even if they don't follow you back. Export and import it as JSON.
+- **Filters**: search by name, username or bio; hide verified or private accounts; sort by follow order, followers or name.
+- **Unfollow by selection**, one account at a time, with random pauses (6–10 s by default) and a stop button.
+- **Safeguards**: if X rate-limits the actions (429) it waits and retries with growing pauses; if X rejects them (401/403) it stops.
+- **Dry run** mode to try the queue without unfollowing anyone.
+- **English and Spanish**, picked automatically from your browser language. You can override it in Settings.
 
-## Cómo funciona
+## How it works
 
-Es un único archivo JavaScript sin dependencias ni paso de compilación. Se ejecuta en la página de x.com, con tu sesión, y dibuja la interfaz en un Shadow DOM encima de la página. No hay servidor: nada sale de tu navegador.
+It is a single JavaScript file with no dependencies and no build step. It runs on the x.com page, with your session, and draws its interface in a Shadow DOM on top of the page. There is no server: nothing leaves your browser.
 
-Usa dos endpoints internos del cliente web de X:
+It uses two internal endpoints of the X web client:
 
-- `GET /i/api/1.1/friends/list.json` — tus seguidos, 200 por petición. Cada cuenta trae el campo `followed_by`, así que no hace falta descargar tus seguidores.
-- `POST /i/api/1.1/friendships/destroy.json` — dejar de seguir.
+- `GET /i/api/1.1/friends/list.json` — the accounts you follow, 200 per request. Each account carries a `followed_by` field, so your followers list is never downloaded.
+- `POST /i/api/1.1/friendships/destroy.json` — unfollow.
 
-Son endpoints no documentados y pueden cambiar sin aviso.
+These endpoints are undocumented and can change without notice.
 
-## Desarrollo
+## Development
 
-`demo.html` carga la interfaz real con una API simulada, sin tocar X:
+`demo.html` loads the real interface against a fake API, without touching X:
 
 ```bash
 python3 -m http.server 8765 --bind 127.0.0.1
 # http://127.0.0.1:8765/demo.html
-# ?n=2000 cambia el número de cuentas; ?fail=429 y ?fail=403 simulan errores al dejar de seguir
+# ?lang=en|es forces a language; ?n=2000 changes the number of accounts;
+# ?fail=429 and ?fail=403 simulate unfollow errors
 ```
 
-La web (`index.html`) se publica con GitHub Pages desde la raíz de `main`.
+Translations live in the `I18N` table at the top of `xunfollowers.js` and in the `ES` and `STR` tables of `index.html`.
 
-## Créditos
+The website (`index.html`) is published with GitHub Pages from the root of `main`.
 
-Este proyecto se basa en las ideas de dos proyectos:
+## Credits
 
-- **[InstagramUnfollowers](https://github.com/davidarroyo1234/InstagramUnfollowers)** de davidarroyo1234: la experiencia de pegar un script en la consola y obtener una interfaz completa (escaneo, lista blanca, selección), además de la idea de una web con botón de copiar.
-- **[XCleanse](https://github.com/yashk1998/XCleanse)** de yashk1998: el enfoque para X, usando los endpoints internos con la sesión del navegador y pausas ante los límites.
+This project is based on the ideas of two projects:
 
-El código de X Unfollowers está escrito desde cero.
+- **[InstagramUnfollowers](https://github.com/davidarroyo1234/InstagramUnfollowers)** by davidarroyo1234: the experience of pasting a script into the console and getting a full interface (scan, whitelist, selection), plus the idea of a website with a copy button.
+- **[XCleanse](https://github.com/yashk1998/XCleanse)** by yashk1998: the approach for X, using the internal endpoints with the browser session and pausing on rate limits.
 
-## Aviso
+The X Unfollowers code is written from scratch.
 
-Automatizar acciones va contra las reglas de X y puede acabar en límites o restricciones de tu cuenta. Úsalo en tandas pequeñas y bajo tu responsabilidad. Proyecto independiente, no afiliado a X Corp.
+## Disclaimer
 
-## Licencia
+Automating actions is against X's rules and can get your account rate-limited or restricted. Use it in small batches, at your own risk. Independent project, not affiliated with X Corp.
+
+## License
 
 [MIT](LICENSE)

@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>X Unfollowers — quién no te sigue de vuelta en X</title>
-<meta name="description" content="Descubre qué cuentas que sigues en X (Twitter) no te siguen de vuelta. Sin instalar nada: copia, pega en la consola y listo. Código abierto.">
+<title>X Unfollowers — who doesn't follow you back on X</title>
+<meta name="description" content="Find out which accounts you follow on X (Twitter) don't follow you back. Nothing to install: copy, paste into the console, done. Open source.">
 <meta property="og:title" content="X Unfollowers">
-<meta property="og:description" content="Descubre quién no te sigue de vuelta en X. Sin instalar nada y sin dar tu contraseña.">
+<meta property="og:description" content="Find out who doesn't follow you back on X. Nothing to install, no password needed.">
 <meta property="og:type" content="website">
 <link rel="icon" href="icon.png">
 <style>
@@ -19,10 +19,13 @@
   .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-  nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text); }
+  nav { display: flex; align-items: center; gap: 18px; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; color: var(--text); margin-right: auto; }
+  .logo:hover { text-decoration: none; }
   .logo img { width: 28px; height: 28px; }
-  nav .gh { color: var(--muted); font-weight: 600; font-size: 15px; }
+  nav .gh, nav .lang { color: var(--muted); font: inherit; font-weight: 600; font-size: 15px; }
+  nav .lang { background: none; border: 1px solid var(--line); border-radius: 999px; height: 34px; padding: 0 14px; cursor: pointer; }
+  nav .lang:hover { color: var(--text); background: var(--panel); }
 
   .hero { text-align: center; padding: 56px 0 40px; }
   h1 { font-size: clamp(34px, 6vw, 60px); line-height: 1.05; letter-spacing: -.035em; font-weight: 800; margin: 0 auto 18px; max-width: 760px; text-wrap: balance; }
@@ -47,9 +50,9 @@
   kbd, code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: #202327; border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; color: var(--text); white-space: nowrap; }
 
   .frame { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel); }
-  .frame .barra { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--line); }
-  .frame .barra i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
-  .frame .barra span { margin: 0 auto; color: var(--muted); font-size: 13px; transform: translateX(-27px); }
+  .frame .chrome { display: flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px; border-bottom: 1px solid var(--line); }
+  .frame .chrome i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+  .frame .chrome span { margin: 0 auto; color: var(--muted); font-size: 13px; transform: translateX(-27px); }
   .frame iframe { display: block; width: 100%; height: 580px; border: 0; background: #000; }
   .cap { color: var(--muted); font-size: 14px; margin: 12px 0 0; text-align: center; }
 
@@ -58,6 +61,7 @@
   .feats p { margin: 0; color: var(--muted); font-size: 15px; }
 
   .box { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+  .box + .box { margin-top: 14px; }
   .box > div { flex: 1 1 320px; }
   .box h3 { margin: 0 0 4px; font-size: 18px; }
   .box p { margin: 0; color: var(--muted); font-size: 15px; }
@@ -80,84 +84,183 @@
 <div class="wrap">
   <nav>
     <a class="logo" href="./"><img src="icon.png" alt="">X Unfollowers</a>
+    <button class="lang" id="lang" type="button">Español</button>
     <a class="gh" href="https://github.com/jaimebg/x-unfollowers">GitHub ↗</a>
   </nav>
 
   <header class="hero">
-    <h1>Descubre quién <em>no te sigue de vuelta</em> en X</h1>
-    <p class="lead">Una herramienta que se abre dentro de x.com, lista las cuentas que sigues y no te siguen, y te deja elegir a cuáles dejar de seguir.</p>
+    <h1 data-i18n="h1">Find out who <em>doesn't follow you back</em> on X</h1>
+    <p class="lead" data-i18n="lead">A tool that opens right inside x.com, lists the accounts you follow that don't follow you, and lets you choose which ones to unfollow.</p>
     <div class="cta">
-      <button class="btn primary" id="copy" disabled>Copiar código</button>
-      <a class="btn" href="#demo">Ver demo</a>
+      <button class="btn primary" id="copy" disabled>Copy code</button>
+      <a class="btn" href="#demo" data-i18n="seeDemo">See demo</a>
     </div>
-    <p class="trust">Sin instalar nada · Sin dar tu contraseña · Código abierto</p>
+    <p class="trust" data-i18n="trust">Nothing to install · No password needed · Open source</p>
   </header>
 
-  <section aria-labelledby="como">
-    <h2 id="como">Cómo se usa</h2>
+  <section aria-labelledby="how">
+    <h2 id="how" data-i18n="howT">How to use it</h2>
     <ol class="steps">
       <li>
-        <h3>Copia el código</h3>
-        <p>Pulsa <strong>Copiar código</strong>. Puedes <a href="https://github.com/jaimebg/x-unfollowers/blob/main/xunfollowers.js">leerlo antes en GitHub</a>.</p>
+        <h3 data-i18n="s1T">Copy the code</h3>
+        <p data-i18n="s1P">Press <strong>Copy code</strong>. You can <a href="https://github.com/jaimebg/x-unfollowers/blob/main/xunfollowers.js">read it on GitHub first</a>.</p>
       </li>
       <li>
-        <h3>Abre la consola en x.com</h3>
-        <p>Con tu sesión iniciada, pulsa <kbd>⌘ ⌥ J</kbd> en Mac o <kbd>Ctrl Shift J</kbd> en Windows y Linux.</p>
+        <h3 data-i18n="s2T">Open the console on x.com</h3>
+        <p data-i18n="s2P">While logged in, press <kbd>⌘ ⌥ J</kbd> on Mac or <kbd>Ctrl Shift J</kbd> on Windows and Linux.</p>
       </li>
       <li>
-        <h3>Pega y pulsa Enter</h3>
-        <p>Se abre la interfaz sobre la página. Si el navegador te pide confirmar el pegado, escribe <code>allow pasting</code> y pulsa Enter.</p>
+        <h3 data-i18n="s3T">Paste and press Enter</h3>
+        <p data-i18n="s3P">The interface opens on top of the page. If the browser asks you to confirm pasting, type <code>allow pasting</code> and press Enter.</p>
       </li>
     </ol>
   </section>
 
   <section id="demo" aria-labelledby="demo-t">
-    <h2 id="demo-t">Pruébalo aquí</h2>
+    <h2 id="demo-t" data-i18n="demoT">Try it here</h2>
     <div class="frame">
-      <div class="barra"><i></i><i></i><i></i><span>x.com</span></div>
-      <iframe src="demo.html" title="Demo interactiva de X Unfollowers con datos de ejemplo" loading="lazy"></iframe>
+      <div class="chrome"><i></i><i></i><i></i><span>x.com</span></div>
+      <iframe id="demo-frame" title="Interactive X Unfollowers demo with sample data" loading="lazy"></iframe>
     </div>
-    <p class="cap">Demo interactiva con datos inventados. No toca X ni ninguna cuenta real. <a href="demo.html">Abrir a pantalla completa</a></p>
+    <p class="cap"><span data-i18n="demoCap">Interactive demo with made-up data. It doesn't touch X or any real account.</span> <a id="demo-link" href="demo.html" data-i18n="demoFull">Open full screen</a></p>
   </section>
 
-  <section aria-labelledby="hace">
-    <h2 id="hace">Qué hace</h2>
+  <section aria-labelledby="what">
+    <h2 id="what" data-i18n="whatT">What it does</h2>
     <div class="feats">
-      <div><h3>Escaneo en vivo</h3><p>Lee tu lista de seguidos y va mostrando resultados mientras avanza.</p></div>
-      <div><h3>Lista blanca</h3><p>Marca con ☆ las cuentas que quieres conservar aunque no te sigan. Se exporta e importa.</p></div>
-      <div><h3>Tú eliges</h3><p>Nada se deja de seguir solo: marcas cuentas, confirmas y puedes detenerlo cuando quieras.</p></div>
-      <div><h3>Filtros y orden</h3><p>Busca por nombre o bio, oculta verificados o privados y ordena por seguidores.</p></div>
-      <div><h3>Pausas automáticas</h3><p>Espera entre cada cuenta y se detiene si X limita o rechaza las acciones.</p></div>
-      <div><h3>Privado</h3><p>Funciona con tu sesión, en tu navegador. No hay servidor ni se envía nada a terceros.</p></div>
+      <div><h3 data-i18n="f1T">Live scan</h3><p data-i18n="f1P">Reads the accounts you follow and shows results as it goes.</p></div>
+      <div><h3 data-i18n="f2T">Whitelist</h3><p data-i18n="f2P">Use ☆ to keep accounts even if they don't follow you back. Export and import it.</p></div>
+      <div><h3 data-i18n="f3T">You decide</h3><p data-i18n="f3P">Nothing is unfollowed on its own: you tick accounts, confirm, and can stop at any time.</p></div>
+      <div><h3 data-i18n="f4T">Filters and sorting</h3><p data-i18n="f4P">Search by name or bio, hide verified or private accounts, and sort by followers.</p></div>
+      <div><h3 data-i18n="f5T">Automatic pauses</h3><p data-i18n="f5P">Waits between accounts and stops if X rate-limits or rejects the actions.</p></div>
+      <div><h3 data-i18n="f6T">Private</h3><p data-i18n="f6P">Runs with your session, in your browser. There is no server and nothing is sent to third parties.</p></div>
     </div>
   </section>
 
-  <section aria-label="Alternativa y aviso">
+  <section>
     <div class="box">
       <div>
-        <h3>¿Sin consola? Usa un marcador</h3>
-        <p>Arrastra el botón a tu barra de marcadores y púlsalo cuando estés en x.com. Pensado para Chrome, Edge y Brave.</p>
+        <h3 data-i18n="bmT">No console? Use a bookmark</h3>
+        <p data-i18n="bmP">Drag the button to your bookmarks bar and click it while on x.com. Meant for Chrome, Edge and Brave.</p>
       </div>
-      <a class="bm" id="bm" href="#" title="Arrástrame a la barra de marcadores">X Unfollowers</a>
+      <a class="bm" id="bm" href="#">X Unfollowers</a>
     </div>
-    <div class="box warn" style="margin-top:14px">
+    <div class="box warn">
       <div>
-        <h3>Úsalo con cabeza</h3>
-        <p>Automatizar acciones va contra las reglas de X y puede acabar en límites o restricciones de tu cuenta. Deja de seguir en tandas pequeñas y bajo tu responsabilidad. Usa endpoints internos de X, que pueden cambiar sin aviso.</p>
+        <h3 data-i18n="warnT">Use it sensibly</h3>
+        <p data-i18n="warnP">Automating actions is against X's rules and can get your account rate-limited or restricted. Unfollow in small batches, at your own risk. It relies on internal X endpoints, which can change without notice.</p>
       </div>
     </div>
   </section>
 
   <footer>
-    <p>Basado en las ideas de <a href="https://github.com/davidarroyo1234/InstagramUnfollowers">InstagramUnfollowers</a> (la experiencia de pegar y usar) y <a href="https://github.com/yashk1998/XCleanse">XCleanse</a> (el enfoque para X).</p>
-    <p>Licencia MIT · <a href="https://github.com/jaimebg/x-unfollowers">Código en GitHub</a> · Proyecto independiente, no afiliado a X Corp.</p>
+    <p data-i18n="credits">Based on the ideas of <a href="https://github.com/davidarroyo1234/InstagramUnfollowers">InstagramUnfollowers</a> (the paste-and-use experience) and <a href="https://github.com/yashk1998/XCleanse">XCleanse</a> (the approach for X).</p>
+    <p data-i18n="legal">MIT License · <a href="https://github.com/jaimebg/x-unfollowers">Source on GitHub</a> · Independent project, not affiliated with X Corp.</p>
   </footer>
 </div>
 
 <script>
+  // English lives in the markup; Spanish is swapped in from this table.
+  const ES = {
+    h1: 'Descubre quién <em>no te sigue de vuelta</em> en X',
+    lead: 'Una herramienta que se abre dentro de x.com, lista las cuentas que sigues y no te siguen, y te deja elegir a cuáles dejar de seguir.',
+    seeDemo: 'Ver demo',
+    trust: 'Sin instalar nada · Sin dar tu contraseña · Código abierto',
+    howT: 'Cómo se usa',
+    s1T: 'Copia el código',
+    s1P: 'Pulsa <strong>Copiar código</strong>. Puedes <a href="https://github.com/jaimebg/x-unfollowers/blob/main/xunfollowers.js">leerlo antes en GitHub</a>.',
+    s2T: 'Abre la consola en x.com',
+    s2P: 'Con tu sesión iniciada, pulsa <kbd>⌘ ⌥ J</kbd> en Mac o <kbd>Ctrl Shift J</kbd> en Windows y Linux.',
+    s3T: 'Pega y pulsa Enter',
+    s3P: 'Se abre la interfaz sobre la página. Si el navegador te pide confirmar el pegado, escribe <code>allow pasting</code> y pulsa Enter.',
+    demoT: 'Pruébalo aquí',
+    demoCap: 'Demo interactiva con datos inventados. No toca X ni ninguna cuenta real.',
+    demoFull: 'Abrir a pantalla completa',
+    whatT: 'Qué hace',
+    f1T: 'Escaneo en vivo',
+    f1P: 'Lee tu lista de seguidos y va mostrando resultados mientras avanza.',
+    f2T: 'Lista blanca',
+    f2P: 'Marca con ☆ las cuentas que quieres conservar aunque no te sigan. Se exporta e importa.',
+    f3T: 'Tú eliges',
+    f3P: 'Nada se deja de seguir solo: marcas cuentas, confirmas y puedes detenerlo cuando quieras.',
+    f4T: 'Filtros y orden',
+    f4P: 'Busca por nombre o bio, oculta verificados o privados y ordena por seguidores.',
+    f5T: 'Pausas automáticas',
+    f5P: 'Espera entre cada cuenta y se detiene si X limita o rechaza las acciones.',
+    f6T: 'Privado',
+    f6P: 'Funciona con tu sesión, en tu navegador. No hay servidor ni se envía nada a terceros.',
+    bmT: '¿Sin consola? Usa un marcador',
+    bmP: 'Arrastra el botón a tu barra de marcadores y púlsalo cuando estés en x.com. Pensado para Chrome, Edge y Brave.',
+    warnT: 'Úsalo con cabeza',
+    warnP: 'Automatizar acciones va contra las reglas de X y puede acabar en límites o restricciones de tu cuenta. Deja de seguir en tandas pequeñas y bajo tu responsabilidad. Usa endpoints internos de X, que pueden cambiar sin aviso.',
+    credits: 'Basado en las ideas de <a href="https://github.com/davidarroyo1234/InstagramUnfollowers">InstagramUnfollowers</a> (la experiencia de pegar y usar) y <a href="https://github.com/yashk1998/XCleanse">XCleanse</a> (el enfoque para X).',
+    legal: 'Licencia MIT · <a href="https://github.com/jaimebg/x-unfollowers">Código en GitHub</a> · Proyecto independiente, no afiliado a X Corp.',
+  };
+  const STR = {
+    en: {
+      title: "X Unfollowers — who doesn't follow you back on X",
+      copy: 'Copy code',
+      copied: 'Copied!',
+      copiedToast: 'Code copied. Now paste it into the console on x.com.',
+      copyFail: "Couldn't copy. Open the code on GitHub and copy it from there.",
+      loadFail: "Couldn't load the code",
+      bmHint: 'Drag it to your bookmarks bar, then click it on x.com.',
+      bmTitle: 'Drag me to the bookmarks bar',
+      frameTitle: 'Interactive X Unfollowers demo with sample data',
+      other: 'Español',
+    },
+    es: {
+      title: 'X Unfollowers — quién no te sigue de vuelta en X',
+      copy: 'Copiar código',
+      copied: '¡Copiado!',
+      copiedToast: 'Código copiado. Ahora pégalo en la consola de x.com.',
+      copyFail: 'No se pudo copiar. Abre el código en GitHub y cópialo desde allí.',
+      loadFail: 'No se pudo cargar el código',
+      bmHint: 'Arrástralo a la barra de marcadores y púlsalo en x.com.',
+      bmTitle: 'Arrástrame a la barra de marcadores',
+      frameTitle: 'Demo interactiva de X Unfollowers con datos de ejemplo',
+      other: 'English',
+    },
+  };
+
   const copyBtn = document.getElementById('copy');
+  const langBtn = document.getElementById('lang');
   const bm = document.getElementById('bm');
+  const frame = document.getElementById('demo-frame');
+  const nodes = [...document.querySelectorAll('[data-i18n]')];
+  const EN = Object.fromEntries(nodes.map((n) => [n.dataset.i18n, n.innerHTML]));
   let code = '';
+  let loadFailed = false;
+  let lang = 'en';
+
+  const pickLang = () => {
+    const asked = new URLSearchParams(location.search).get('lang');
+    if (STR[asked]) return asked;
+    try {
+      const saved = localStorage.getItem('xu:landing-lang');
+      if (STR[saved]) return saved;
+    } catch {}
+    for (const pref of navigator.languages || [navigator.language || 'en']) {
+      const c = String(pref).toLowerCase().slice(0, 2);
+      if (STR[c]) return c;
+    }
+    return 'en';
+  };
+
+  const setLang = (next) => {
+    lang = next;
+    const table = lang === 'es' ? ES : EN;
+    for (const n of nodes) n.innerHTML = table[n.dataset.i18n] ?? EN[n.dataset.i18n];
+    document.documentElement.lang = lang;
+    document.title = STR[lang].title;
+    copyBtn.textContent = loadFailed ? STR[lang].loadFail : STR[lang].copy;
+    langBtn.textContent = STR[lang].other;
+    bm.title = STR[lang].bmTitle;
+    frame.title = STR[lang].frameTitle;
+    const demo = `demo.html?lang=${lang}`;
+    if (frame.getAttribute('src') !== demo) frame.src = demo;
+    document.getElementById('demo-link').href = demo;
+  };
 
   const toast = (text) => {
     document.querySelector('.toast')?.remove();
@@ -167,6 +270,16 @@
     setTimeout(() => t.remove(), 4000);
   };
 
+  setLang(pickLang());
+
+  langBtn.addEventListener('click', () => {
+    const next = lang === 'es' ? 'en' : 'es';
+    try {
+      localStorage.setItem('xu:landing-lang', next);
+    } catch {}
+    setLang(next);
+  });
+
   fetch('xunfollowers.js')
     .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
     .then((text) => {
@@ -175,7 +288,8 @@
       bm.href = 'javascript:' + encodeURIComponent(code);
     })
     .catch(() => {
-      copyBtn.textContent = 'No se pudo cargar el código';
+      loadFailed = true;
+      copyBtn.textContent = STR[lang].loadFail;
     });
 
   const copy = async () => {
@@ -195,21 +309,21 @@
   copyBtn.addEventListener('click', async () => {
     try {
       await copy();
-      copyBtn.textContent = '¡Copiado!';
+      copyBtn.textContent = STR[lang].copied;
       copyBtn.classList.add('done');
-      toast('Código copiado. Ahora pégalo en la consola de x.com.');
+      toast(STR[lang].copiedToast);
       setTimeout(() => {
-        copyBtn.textContent = 'Copiar código';
+        copyBtn.textContent = STR[lang].copy;
         copyBtn.classList.remove('done');
       }, 2500);
     } catch {
-      toast('No se pudo copiar. Abre el código en GitHub y cópialo desde allí.');
+      toast(STR[lang].copyFail);
     }
   });
 
   bm.addEventListener('click', (e) => {
     e.preventDefault();
-    toast('Arrástralo a la barra de marcadores y púlsalo en x.com.');
+    toast(STR[lang].bmHint);
   });
 </script>
 </body>

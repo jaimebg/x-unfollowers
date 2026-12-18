@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,21 +12,40 @@
 </style>
 </head>
 <body>
-<p>Demo con datos de ejemplo: no toca X ni ninguna cuenta real.<br><a href="demo.html">Volver a abrir la demo</a> · <a href="./">Inicio</a></p>
+<p><span id="note">Demo with sample data: it doesn't touch X or any real account.</span><br><a id="again" href="demo.html">Open the demo again</a> · <a id="home" href="./">Home</a></p>
 <script>
-// Sesión y API simuladas: la interfaz es la real, los datos son inventados.
-// Parámetros de desarrollo: ?n=2000 (cuentas), ?fail=429 | ?fail=403 (errores al dejar de seguir).
-document.cookie = 'ct0=demo';
-document.cookie = 'twid=u%3D1';
-try { localStorage.removeItem('xu:scan:1'); localStorage.removeItem('xu:whitelist:1'); } catch {}
+// Fake session and fake API: the interface is the real one, the data is made up.
+// Dev parameters: ?lang=en|es, ?n=2000 (accounts), ?fail=429 | ?fail=403 (unfollow errors).
 const params = new URLSearchParams(location.search);
 const TOTAL = Number(params.get('n') || 430);
 const FAIL = params.get('fail');
-const names = ['Ana Torres', 'Luis Pérez', 'DevDaily', 'María José', 'Noticias Tech', 'Pablo R.', 'Open Source Weekly', 'Carla 🌱', 'El Gato Programador', 'Sofía Mendoza', 'Café y Código', 'Iván Dorado', 'Mapas Raros', 'Lucía Vega', 'Ciencia en 1 min'];
-const bios = ['Ingeniera de software. Café y TypeScript.', '', 'Noticias diarias de tecnología y startups', 'Diseño de producto. Opiniones propias.', 'Hilos sobre historia, mapas y datos curiosos', 'Building in public 🚀 | indie hacker'];
+const asked = params.get('lang');
+
+document.cookie = 'ct0=demo';
+document.cookie = 'twid=u%3D1';
+try {
+  localStorage.removeItem('xu:scan:1');
+  localStorage.removeItem('xu:whitelist:1');
+  if (asked === 'en' || asked === 'es') {
+    const settings = JSON.parse(localStorage.getItem('xu:settings') || '{}');
+    localStorage.setItem('xu:settings', JSON.stringify({ ...settings, lang: asked }));
+  }
+} catch {}
+
+const spanish = asked ? asked === 'es' : (navigator.languages || [navigator.language || 'en']).map((l) => String(l).slice(0, 2).toLowerCase()).find((l) => l === 'es' || l === 'en') === 'es';
+if (spanish) {
+  document.documentElement.lang = 'es';
+  document.getElementById('note').textContent = 'Demo con datos de ejemplo: no toca X ni ninguna cuenta real.';
+  document.getElementById('again').textContent = 'Volver a abrir la demo';
+  document.getElementById('home').textContent = 'Inicio';
+}
+document.getElementById('again').href = 'demo.html' + location.search;
+
+const names = ['Ana Torres', 'Luke Perry Jr.', 'DevDaily', 'Maria Jose', 'Tech News', 'Paul R.', 'Open Source Weekly', 'Carla 🌱', 'The Coding Cat', 'Sofia Mendoza', 'Coffee & Code', 'Ivan Gold', 'Weird Maps', 'Lucy Vega', 'Science in 1 min'];
+const bios = ['Software engineer. Coffee and TypeScript.', '', 'Daily tech and startup news', 'Product design. Opinions are my own.', 'Threads about history, maps and odd data', 'Building in public 🚀 | indie hacker'];
 const all = Array.from({ length: TOTAL }, (_, i) => ({
   id_str: String(1000 + i),
-  screen_name: 'usuario_' + (i + 1),
+  screen_name: 'user_' + (i + 1),
   name: names[(i * 7) % names.length],
   description: bios[(i * 5) % bios.length],
   profile_image_url_https: '',
@@ -51,7 +70,7 @@ window.fetch = async (url, opts = {}) => {
     destroyCalls++;
     window.__destroyed = (window.__destroyed || []).concat(String(opts.body));
     if (FAIL === '429' && destroyCalls === 2) return json({}, 429);
-    if (FAIL === '403' && destroyCalls === 2) return json({ errors: [{ message: 'Cuenta bloqueada temporalmente' }] }, 403);
+    if (FAIL === '403' && destroyCalls === 2) return json({ errors: [{ message: 'Account temporarily locked' }] }, 403);
     return json({ id_str: '1' });
   }
   return json({}, 404);
@@ -59,7 +78,7 @@ window.fetch = async (url, opts = {}) => {
 </script>
 <script src="xunfollowers.js"></script>
 <script>
-// Arranca el escaneo solo para que la demo muestre resultados.
+// Start the scan right away so the demo shows results.
 const start = document.getElementById('xu-host')?.shadowRoot.querySelector('.empty .btn');
 if (start) start.click();
 </script>
